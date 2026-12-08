@@ -2579,6 +2579,46 @@ var app = (function () {
         }
     };
 
+    // *************************************************************************
+    var upload_firmware = async function () {
+        var default_filename;
+        var blob;
+
+        // Update data based on UI
+        var data = get_config();
+
+        try {
+            assemble_firmware(data);
+        } catch (e) {
+            window.alert(
+                'Failed to assemble the firmware. Reason:\n\n' + e.message
+            );
+            return;
+        }
+
+        let hex = intel_hex.fromArray(firmware.data);
+        blob = new Blob([hex], {type: 'text/plain;charset=utf-8'});
+
+        try {
+          const response = await fetch("http://127.0.0.1:8080/api/firmware", {
+            method: "POST",
+            credentials: "omit",
+            targetAddressSpace: "loopback",
+            headers: {
+              "Content-Type": "application/x-intel-hex",
+            },
+            body: hex,
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.ok !== true) {
+            console.log(result.error || `Unexpected response (HTTP ${response.status}).`);
+            return;
+          }
+          console.log(`Loaded firmware into the simulator.`);
+        } catch {
+          console.log("Could not reach the simulator. Check that it is running and allow local network access if prompted.");
+        }
+    }
 
     // *************************************************************************
     var save_configuration = function () {
@@ -3123,7 +3163,8 @@ var app = (function () {
         [
             'firmware_version',
 
-            'load', 'load_input', 'save_config', 'save_firmware', 'flash', 'read',
+            'load', 'load_input', 'save_config', 'save_firmware',
+            'upload_firmware', 'flash', 'read',
 
             'hardware', 'hardwawre_image',
             'hardware_uart', 'flash_serial_port',
@@ -3244,6 +3285,10 @@ var app = (function () {
         el.load_input.addEventListener('change', file_input_handler, false);
         el.save_config.addEventListener('click', save_configuration, false);
         el.save_firmware.addEventListener('click', save_firmware, false);
+        if (window.location.hash === "#sim") {
+            show(el.upload_firmware);
+            el.upload_firmware.addEventListener('click', upload_firmware, false);
+        }
 
         el.leds_clear.addEventListener('click', function () {
             if (window.confirm('Clear all LED configurations? This can not be undone.')) {
