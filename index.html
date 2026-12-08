@@ -23433,6 +23433,46 @@ var app = (function () {
         }
     };
 
+    // *************************************************************************
+    var upload_firmware = async function () {
+        var default_filename;
+        var blob;
+
+        // Update data based on UI
+        var data = get_config();
+
+        try {
+            assemble_firmware(data);
+        } catch (e) {
+            window.alert(
+                'Failed to assemble the firmware. Reason:\n\n' + e.message
+            );
+            return;
+        }
+
+        let hex = intel_hex.fromArray(firmware.data);
+        blob = new Blob([hex], {type: 'text/plain;charset=utf-8'});
+
+        try {
+          const response = await fetch("http://127.0.0.1:8080/api/firmware", {
+            method: "POST",
+            credentials: "omit",
+            targetAddressSpace: "loopback",
+            headers: {
+              "Content-Type": "application/x-intel-hex",
+            },
+            body: hex,
+          });
+          const result = await response.json().catch(() => ({}));
+          if (!response.ok || result.ok !== true) {
+            console.log(result.error || `Unexpected response (HTTP ${response.status}).`);
+            return;
+          }
+          console.log(`Loaded firmware into the simulator.`);
+        } catch {
+          console.log("Could not reach the simulator. Check that it is running and allow local network access if prompted.");
+        }
+    }
 
     // *************************************************************************
     var save_configuration = function () {
@@ -23977,7 +24017,8 @@ var app = (function () {
         [
             'firmware_version',
 
-            'load', 'load_input', 'save_config', 'save_firmware', 'flash', 'read',
+            'load', 'load_input', 'save_config', 'save_firmware',
+            'upload_firmware', 'flash', 'read',
 
             'hardware', 'hardwawre_image',
             'hardware_uart', 'flash_serial_port',
@@ -24098,6 +24139,10 @@ var app = (function () {
         el.load_input.addEventListener('change', file_input_handler, false);
         el.save_config.addEventListener('click', save_configuration, false);
         el.save_firmware.addEventListener('click', save_firmware, false);
+        if (window.location.hash === "#sim") {
+            show(el.upload_firmware);
+            el.upload_firmware.addEventListener('click', upload_firmware, false);
+        }
 
         el.leds_clear.addEventListener('click', function () {
             if (window.confirm('Clear all LED configurations? This can not be undone.')) {
@@ -24184,6 +24229,7 @@ document.addEventListener('DOMContentLoaded', function () {
     <button id="load" class="menu" title="Load a configuration or firmware image file"><i class="fa fa-arrow-circle-o-up"></i><br>Load</button>
     <button id="save_config" class="menu" title="Save configuration file"><i class="fa fa-arrow-circle-o-down"></i><br>Save config</button>
     <button id="save_firmware" class="menu" title="Save the firmware image"><i class="fa fa-arrow-circle-o-down"></i><br>Save firmware</button>
+    <button id="upload_firmware" class="menu hidden" title="Upload the firmware image to the simulator"><i class="fa fa-arrow-up"></i><br>Send to simulator</button>
     <button id="flash" class="menu hidden" title="Flash the firmware into the light controller"><i class="fa fa-download"></i><br>Flash</button>
     <button id="read" class="menu hidden" title="Read the configuration from the light controller"><i class="fa fa-upload"></i><br>Read</button>
   </div>
@@ -24226,7 +24272,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <h1><span id="logo"></span> RC Light Controller configuration tool</h1>
 
         <div>
-          Configurator version: <strong>2025-05-01</strong><br>
+          Configurator version: <strong>2026-12-08</strong><br>
           Firmware version: <strong><span id="firmware_version"></span></strong>
         </div>
 
@@ -25743,6 +25789,15 @@ document.addEventListener('DOMContentLoaded', function () {
       <div id="info" class="hidden">
         <div class="box configuration">
           <h2>What's new</h2>
+
+          <div><strong>2026-12-08 Firmware 2.60</strong></div>
+          <ul class="change-history">
+            <li>
+              Add a button to upload the current firmware to the Light Controller
+              simulator. The button is only visible when <em>#sim</em> is appended
+              to the Configurator URL.
+            </li>
+          </ul>
 
           <div><strong>2025-05-01 Firmware 2.60</strong></div>
           <ul class="change-history">
