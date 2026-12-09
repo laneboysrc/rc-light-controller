@@ -23453,24 +23453,36 @@ var app = (function () {
         let hex = intel_hex.fromArray(firmware.data);
         blob = new Blob([hex], {type: 'text/plain;charset=utf-8'});
 
+        const showToast = function (message) {
+            const toast = Toastify({
+                    text: message,
+                    duration: 3000,
+                    position: 'center',
+                    close: true,
+                    offset: {y: -15},
+                    className: 'toast',
+                    onClick: () => { toast.hideToast() },
+                }).showToast();
+        }
+
         try {
-          const response = await fetch("http://127.0.0.1:8080/api/firmware", {
-            method: "POST",
-            credentials: "omit",
-            targetAddressSpace: "loopback",
-            headers: {
-              "Content-Type": "application/x-intel-hex",
-            },
-            body: hex,
-          });
-          const result = await response.json().catch(() => ({}));
-          if (!response.ok || result.ok !== true) {
-            console.log(result.error || `Unexpected response (HTTP ${response.status}).`);
-            return;
-          }
-          console.log(`Loaded firmware into the simulator.`);
+            const response = await fetch("http://127.0.0.1:8080/api/firmware", {
+                method: "POST",
+                credentials: "omit",
+                targetAddressSpace: "loopback",
+                headers: {
+                    "Content-Type": "application/x-intel-hex",
+                },
+                body: hex,
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.ok !== true) {
+                showToast(result.error || `Unexpected response (HTTP ${response.status}).`);
+                return;
+            }
+            showToast("Firmware sent to the simulator.");
         } catch {
-          console.log("Could not reach the simulator. Check that it is running and allow local network access if prompted.");
+            showToast("Could not reach the simulator. Check that it is running and allow local network access if prompted.");
         }
     }
 
@@ -24272,7 +24284,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <h1><span id="logo"></span> RC Light Controller configuration tool</h1>
 
         <div>
-          Configurator version: <strong>2026-12-08</strong><br>
+          Configurator version: <strong>2026-12-09</strong><br>
           Firmware version: <strong><span id="firmware_version"></span></strong>
         </div>
 
@@ -25790,7 +25802,7 @@ document.addEventListener('DOMContentLoaded', function () {
         <div class="box configuration">
           <h2>What's new</h2>
 
-          <div><strong>2026-12-08 Firmware 2.60</strong></div>
+          <div><strong>2026-12-09 Firmware 2.60</strong></div>
           <ul class="change-history">
             <li>
               Add a button to upload the current firmware to the Light Controller
