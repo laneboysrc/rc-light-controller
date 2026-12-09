@@ -2599,24 +2599,36 @@ var app = (function () {
         let hex = intel_hex.fromArray(firmware.data);
         blob = new Blob([hex], {type: 'text/plain;charset=utf-8'});
 
+        const showToast = function (message) {
+            const toast = Toastify({
+                    text: message,
+                    duration: 3000,
+                    position: 'center',
+                    close: true,
+                    offset: {y: -15},
+                    className: 'toast',
+                    onClick: () => { toast.hideToast() },
+                }).showToast();
+        }
+
         try {
-          const response = await fetch("http://127.0.0.1:8080/api/firmware", {
-            method: "POST",
-            credentials: "omit",
-            targetAddressSpace: "loopback",
-            headers: {
-              "Content-Type": "application/x-intel-hex",
-            },
-            body: hex,
-          });
-          const result = await response.json().catch(() => ({}));
-          if (!response.ok || result.ok !== true) {
-            console.log(result.error || `Unexpected response (HTTP ${response.status}).`);
-            return;
-          }
-          console.log(`Loaded firmware into the simulator.`);
+            const response = await fetch("http://127.0.0.1:8080/api/firmware", {
+                method: "POST",
+                credentials: "omit",
+                targetAddressSpace: "loopback",
+                headers: {
+                    "Content-Type": "application/x-intel-hex",
+                },
+                body: hex,
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.ok !== true) {
+                showToast(result.error || `Unexpected response (HTTP ${response.status}).`);
+                return;
+            }
+            showToast("Firmware sent to the simulator.");
         } catch {
-          console.log("Could not reach the simulator. Check that it is running and allow local network access if prompted.");
+            showToast("Could not reach the simulator. Check that it is running and allow local network access if prompted.");
         }
     }
 
