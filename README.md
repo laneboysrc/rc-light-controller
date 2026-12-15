@@ -67,11 +67,6 @@ The main advantage of this design is that it can be fully configured through a [
 
 
 
-## Unable to build one yourself?
-
-Not everyone is able to build circuit boards with tiny SMD components. If this applies to you please contact [laneboysrc@gmail.com](mailto:laneboysrc@gmail.com), we usually have a few fully built-up units in stock.
-
-
 ## Related articles
 
 - [http://laneboysrc.blogspot.com/2012/07/diy-car-light-controller-for-3-channel.html](http://laneboysrc.blogspot.com/2012/07/diy-car-light-controller-for-3-channel.html)
